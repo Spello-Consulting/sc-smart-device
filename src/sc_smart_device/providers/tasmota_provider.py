@@ -17,6 +17,7 @@ from sc_foundation import SCCommon, SCLogger
 from sc_smart_device.models.capabilities import DeviceCapability
 from sc_smart_device.models.smart_device_status import SmartDeviceStatus
 from sc_smart_device.providers.base_provider import BaseProvider
+from sc_smart_device.providers.temp_bounds import is_temp_in_bounds, temp_bounds_error
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -401,6 +402,11 @@ class TasmotaProvider(BaseProvider):
             elif component_type == "temp_probe":
                 new_comp["Temperature"] = None
                 new_comp["LastReadingTime"] = None
+                new_comp["MinTemp"] = cfg.get("MinTemp")
+                new_comp["MaxTemp"] = cfg.get("MaxTemp")
+                bounds_error = temp_bounds_error(new_comp["MinTemp"], new_comp["MaxTemp"], new_comp["Name"])
+                if bounds_error:
+                    self._raise_runtime_error(bounds_error)
 
             for existing in storage:
                 if existing["Name"] == new_comp["Name"]:
@@ -476,7 +482,7 @@ class TasmotaProvider(BaseProvider):
                     continue
                 for sensor_data in status_sns.values():
                     if isinstance(sensor_data, dict) and "Temperature" in sensor_data:
-                        tp["Temperature"] = sensor_data["Temperature"]
+                        tp["Temperature"] = self._bounded_probe_reading(tp, sensor_data["Temperature"])
                         break
 
             self._calculate_device_energy_totals(device)
@@ -636,7 +642,7 @@ class TasmotaProvider(BaseProvider):
                         tp["DeviceIndex"] == device_index
                         and tp["ComponentIndex"] == imported_tp.get("ComponentIndex")
                     ):
-                        tp["Temperature"] = imported_tp.get("Temperature")
+                        tp["Temperature"] = self._bounded_probe_reading(tp, imported_tp.get("Temperature"))
             self._calculate_device_energy_totals(device)
         except (OSError, json.JSONDecodeError, KeyError) as e:
             msg = f"Error importing Tasmota simulation file for {device['Label']}: {e}"
@@ -723,6 +729,30 @@ class TasmotaProvider(BaseProvider):
         return base
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+    def _bounded_probe_reading(self, temp_probe: dict, raw: float | None) -> float | None:
+        """Return the raw reading if within the probe's bounds, else None.
+
+        A reading outside the probe's configured ``MinTemp`` / ``MaxTemp`` range
+        is rejected (logged at debug) and ``None`` is returned, so the probe is
+        treated as unavailable for that read.
+
+        Args:
+            temp_probe: The internal temp-probe component dict.
+            raw: The raw temperature reading, or None if unavailable.
+
+        Returns:
+            The reading when in bounds (or when it cannot be constrained),
+            otherwise None.
+        """
+        if is_temp_in_bounds(raw, temp_probe.get("MinTemp"), temp_probe.get("MaxTemp")):
+            return raw
+        self._log_debug(
+            f"TempProbe {temp_probe['Name']!r}: reading {raw} outside configured bounds "
+            f"(MinTemp={temp_probe.get('MinTemp')}, MaxTemp={temp_probe.get('MaxTemp')}); "
+            f"treating probe as unavailable."
+        )
+        return None
 
     def _log_debug(self, message: str) -> None:
         if self.allow_debug_logging:

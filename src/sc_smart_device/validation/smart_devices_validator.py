@@ -142,6 +142,8 @@ smart_devices_validator: dict = {
                                 "schema": {
                                     **_component_id_name,
                                     "RequiresOutput": {"type": "string", "required": False, "nullable": True},
+                                    "MinTemp": {"type": "number", "required": False, "nullable": True},
+                                    "MaxTemp": {"type": "number", "required": False, "nullable": True},
                                 },
                             },
                         },

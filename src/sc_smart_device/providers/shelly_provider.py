@@ -16,6 +16,7 @@ from sc_foundation import DateHelper, SCCommon, SCLogger
 from sc_smart_device.models.capabilities import DeviceCapability
 from sc_smart_device.models.smart_device_status import SmartDeviceStatus
 from sc_smart_device.providers.base_provider import BaseProvider
+from sc_smart_device.providers.temp_bounds import is_temp_in_bounds, temp_bounds_error
 from sc_smart_device.webhooks.shelly_webhook_server import _ShellyWebhookHandler
 
 SHELLY_MODEL_FILE = "shelly_models.json"
@@ -591,9 +592,7 @@ class ShellyProvider(BaseProvider):
                 new_comp["OnOutput"] = not device["MetersSeperate"]
                 new_comp["MockRate"] = (component_config[comp_idx].get("MockRate", 0) if component_config else 0)
             elif component_type == "temp_probe":
-                new_comp["RequiresOutput"] = (component_config[comp_idx].get("RequiresOutput") if component_config else None)
-                if new_comp["Name"] == device["Name"]:
-                    new_comp["ProbeID"] = -1
+                self._configure_temp_probe(new_comp, device, component_config[comp_idx] if component_config else {})
 
             new_comp["customkeylist"] = []
             if component_config:
@@ -612,6 +611,27 @@ class ShellyProvider(BaseProvider):
                 self._raise_runtime_error(f"{prefix} must have an ID or a Name.")
 
             storage.append(new_comp)
+
+    def _configure_temp_probe(self, new_comp: dict, device: dict, cfg: dict) -> None:
+        """Apply temp-probe-specific config (RequiresOutput, bounds) to a component.
+
+        Rejects the config (via ``_raise_runtime_error``) when both ``MinTemp``
+        and ``MaxTemp`` are set and ``MinTemp`` is not strictly less than
+        ``MaxTemp``.
+
+        Args:
+            new_comp: The component dict under construction.
+            device: The owning device dict.
+            cfg: The probe's config dict (empty if none supplied).
+        """
+        new_comp["RequiresOutput"] = cfg.get("RequiresOutput")
+        new_comp["MinTemp"] = cfg.get("MinTemp")
+        new_comp["MaxTemp"] = cfg.get("MaxTemp")
+        bounds_error = temp_bounds_error(new_comp["MinTemp"], new_comp["MaxTemp"], new_comp["Name"])
+        if bounds_error:
+            self._raise_runtime_error(bounds_error)
+        if new_comp["Name"] == device["Name"]:
+            new_comp["ProbeID"] = -1
 
     def _new_device_component(self, device_index: int, component_type: str) -> dict:
         device = self._devices[device_index]
@@ -644,6 +664,8 @@ class ShellyProvider(BaseProvider):
             comp["Temperature"] = None
             comp["LastReadingTime"] = None
             comp["RequiresOutput"] = None
+            comp["MinTemp"] = None
+            comp["MaxTemp"] = None
         return comp
 
 # ── Internal — device status ─────────────────────────────────────────────────
@@ -739,10 +761,12 @@ class ShellyProvider(BaseProvider):
                         if read_tp:
                             probe_id = tp["ProbeID"]
                             if probe_id == -1:
-                                tp["Temperature"] = device["Temperature"]
+                                self._store_probe_reading(tp, device["Temperature"])
                             elif probe_id is not None:
-                                tp["Temperature"] = result_data.get(f"temperature:{probe_id}", {}).get("tC")
-                            tp["LastReadingTime"] = DateHelper.now()
+                                raw = result_data.get(f"temperature:{probe_id}", {}).get("tC")
+                                self._store_probe_reading(tp, raw)
+                            else:
+                                tp["LastReadingTime"] = DateHelper.now()
 
             else:  # REST (gen 1)
                 device["MacAddress"] = result_data.get("mac")
@@ -1134,6 +1158,48 @@ class ShellyProvider(BaseProvider):
 
 # ── Internal — calculations / helpers ────────────────────────────────────────
 
+    def _bounded_probe_reading(self, temp_probe: dict, raw: float | None) -> float | None:
+        """Return the raw reading if within the probe's bounds, else None.
+
+        A reading outside the probe's configured ``MinTemp`` / ``MaxTemp`` range
+        is rejected (logged at debug) and ``None`` is returned, so the probe is
+        treated as unavailable for that read.
+
+        Args:
+            temp_probe: The internal temp-probe component dict.
+            raw: The raw temperature reading, or None if unavailable.
+
+        Returns:
+            The reading when in bounds (or when it cannot be constrained),
+            otherwise None.
+        """
+        if is_temp_in_bounds(raw, temp_probe.get("MinTemp"), temp_probe.get("MaxTemp")):
+            return raw
+        self._log_debug(
+            f"TempProbe {temp_probe['Name']!r}: reading {raw} outside configured bounds "
+            f"(MinTemp={temp_probe.get('MinTemp')}, MaxTemp={temp_probe.get('MaxTemp')}); "
+            f"treating probe as unavailable."
+        )
+        return None
+
+    def _store_probe_reading(self, temp_probe: dict, raw: float | None) -> None:
+        """Apply bounds to a raw reading and store it on the probe.
+
+        When the reading is accepted (in bounds, including a genuine ``None``),
+        ``Temperature`` and ``LastReadingTime`` are updated. When a reading is
+        rejected as out-of-bounds, ``Temperature`` is set to ``None`` and
+        ``LastReadingTime`` is left unchanged, so downstream averagers treat it
+        as an unavailable sample rather than a fresh reading.
+
+        Args:
+            temp_probe: The internal temp-probe component dict.
+            raw: The raw temperature reading, or None if unavailable.
+        """
+        bounded = self._bounded_probe_reading(temp_probe, raw)
+        temp_probe["Temperature"] = bounded
+        if not (raw is not None and bounded is None):
+            temp_probe["LastReadingTime"] = DateHelper.now()
+
     def _calculate_device_energy_totals(self, device: dict) -> None:
         if device["Meters"] > 0:
             total_p = sum(m["Power"] or 0 for m in self._meters if m["DeviceIndex"] == device["Index"])
@@ -1244,8 +1310,8 @@ class ShellyProvider(BaseProvider):
                     temp_probe["DeviceIndex"] == device_index
                     and temp_probe["ComponentIndex"] == imported_probe.get("ComponentIndex")
                 ):
-                    temp_probe["Temperature"] = imported_probe.get("Temperature", temp_probe.get("Temperature"))
-                    temp_probe["LastReadingTime"] = DateHelper.now()
+                    raw = imported_probe.get("Temperature", temp_probe.get("Temperature"))
+                    self._store_probe_reading(temp_probe, raw)
 
     def _export_device_information_to_json(self, device: dict) -> bool:
         if not device.get("Simulate"):

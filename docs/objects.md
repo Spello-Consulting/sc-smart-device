@@ -92,8 +92,11 @@ Meter components will also have these attrbutes:
 Temperature Probe components will also have these attrbutes:
 
 - **ProbeID**: The internal ID assigned by the Shelly device to this add-on. Typically an integer starting at 100.
-- **Temperature**: Reported temperature reading for this probe in C.
-- **LastReadingTime**: Last time this probe was read.
+- **Temperature**: Reported temperature reading for this probe in C. Reported as empty (`None`) when the probe is unavailable or when a raw reading falls outside the configured MinTemp / MaxTemp range.
+- **LastReadingTime**: Last time this probe was read. Not updated when a reading is rejected for falling outside the MinTemp / MaxTemp range, so that a rejected reading is not treated as a fresh sample.
+- **RequiresOutput**: The name of an output that constrains this probe, if configured. The probe is only read while that output is on.~
+- **MinTemp**: Optional lower boundary for valid raw readings, if configured. A reading strictly below this is rejected.~
+- **MaxTemp**: Optional upper boundary for valid raw readings, if configured. A reading strictly above this is rejected.~
 
 Note, depending on the Shelly models, some of these attrbutes may be empty. For example, some earlier generation 1 models would report power but not voltage or current.
 

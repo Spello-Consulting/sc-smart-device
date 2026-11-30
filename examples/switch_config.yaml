@@ -1,11 +1,11 @@
 Files:
   LogfileName: examples/logfile.log
-  LogfileVerbosity: detailed
+  LogfileVerbosity: debug
   ConsoleVerbosity: detailed
 
 
 SCSmartDevices:
-  AllowDebugLogging: False
+  AllowDebugLogging: True
   ResponseTimeout: 3
   RetryCount: 1
   RetryDelay: 2
@@ -38,13 +38,13 @@ SCSmartDevices:
     #     - Name: "Spello Test O1"
     #       Webhooks: True
     #     - Name: "Spello Test O2"
-    - Name: Power EM4
-      Model: Shelly3EM-63T
-      Hostname: 192.168.86.77
-      Meters:
-        - Name: "Power EM4.1"
-        - Name: "Power EM4.2"
-        - Name: "Power EM4.3"
+    # - Name: Power EM4
+    #   Model: Shelly3EM-63T
+    #   Hostname: 192.168.86.77
+    #   Meters:
+    #     - Name: "Power EM4.1"
+    #     - Name: "Power EM4.2"
+    #     - Name: "Power EM4.3"
     # - Name: Sydney Dev A
     #   Model: Shelly2PMG3
     #   Hostname: 192.168.86.30
@@ -78,24 +78,25 @@ SCSmartDevices:
     #     - Name: "Sydney Dev B M1"
     #   TempProbes:
     #     - Name: "Sydney Dev B"        
-    # - Name: Sydney Solar
-    #   Model: Shelly2PMG3
-    #   Hostname: 192.168.86.35
-    #   Simulate: False
-    #   ExpectOffline: True
-    #   Outputs:
-    #     - Name: "Solar Pump Output"
-    #       Size: "Large"
-    #     - Name: "Solar Valve Output"
-    #       Colour: "Blue"
-    #   Meters:
-    #     - Name: "Solar Pump Meter"
-    #     - Name: "Solar Pump Output"
-    #   TempProbes:
-    #     - Name: "Sydney Solar"
-    #     - Name: "Temp Roof"
-    #     - Name: "Temp Solar Return"
-    #     - Name: "Temp Pool Water"
+    - Name: Sydney Solar
+      Model: Shelly2PMG3
+      Hostname: 192.168.87.21
+      Simulate: False
+      ExpectOffline: True
+      Outputs:
+        - Name: "Solar Pump Output"
+          Size: "Large"
+        - Name: "Solar Valve Output"
+          Colour: "Blue"
+      Meters:
+        - Name: "Solar Pump Meter"
+        - Name: "Solar Pump Output"
+      TempProbes:
+        - Name: "Sydney Solar"
+        - Name: "Temp Roof"
+          # MaxTemp: 28.1
+        - Name: "Temp Solar Return"
+        - Name: "Temp Pool Water"
     # - Name: Sydney Panel EM1
     #   Model: ShellyEMG3
     #   Hostname: 192.168.86.44
