@@ -962,20 +962,23 @@
 </code></pre>
 <h2 id="example-application">Example application</h2>
 <pre><code class="language-python">  &quot;&quot;&quot;Example of using the SmartDevice control to read temperature sensors.&quot;&quot;&quot;
+  import csv
+  import pathlib
   import platform
   import sys
   import time
 
-  from sc_foundation import SCLogger
+  from sc_foundation import SCLogger, SCCommon
   from switch_init import switch_init
 
   from sc_smart_device import SCSmartDevice
 
   # ------- Uncomment the relevant section below to test different devices and meters -------
   # Test a Shelly switch with add-on temperature probes
-  device_name = &quot;Sydney Dev A&quot;
-  output_name = &quot;Sydney Dev A O1&quot;
-  has_external_probes = False
+  csv_file_name = &quot;logs/temperature_readings.csv&quot;
+  device_name = &quot;Sydney Solar&quot;
+  output_name = &quot;Solar Pump Output&quot;
+  has_external_probes = True
   ext_temp_probe_name1 = &quot;Temp Roof&quot;
   ext_temp_probe_name2 = &quot;Temp Pool Water&quot;
 
@@ -987,18 +990,26 @@
   # ext_temp_probe_name2 = &quot;&quot;
 
 
+  def write_reading_to_csv(device_name, temp_probe_name, temp_probe_reading):
+      file_path = SCCommon.select_file_location(csv_file_name)
+
+      with file_path.open(encoding=&quot;utf-8&quot;, mode=&quot;a&quot;, newline=&quot;&quot;) as csv_file:
+          writer = csv.writer(csv_file)
+          writer.writerow([time.strftime(&quot;%Y-%m-%d %H:%M:%S&quot;), device_name, temp_probe_name, temp_probe_reading])
+
+
   def test_temperature(logger: SCLogger, smart_switch_control: SCSmartDevice):  # noqa: PLR0914
       &quot;&quot;&quot;Test function for temperature SmartDevices control.&quot;&quot;&quot;
-      loop_delay = 5
+      loop_delay = 2
       loop_count = 0
-      max_loops = 20
+      max_loops = 21000
 
       logger.log_message(f&quot;\n\n\nTesting temperature functionality for device: {device_name}&quot;, &quot;summary&quot;)
 
       # Get the device and components
       try:
           device = smart_switch_control.get_device(device_name)
-          output = smart_switch_control.get_device_component(&quot;output&quot;, output_name)
+          output = smart_switch_control.get_device_component(&quot;output&quot;, output_name)  # noqa: F841
           internal_probe = smart_switch_control.get_device_component(&quot;temp_probe&quot;, device_name)
           if has_external_probes:
               temp_probe1 = smart_switch_control.get_device_component(&quot;temp_probe&quot;, ext_temp_probe_name1)
@@ -1016,12 +1027,12 @@
               smart_switch_control.refresh_all_device_statuses()
 
               device_temp = device.get(&quot;Temperature&quot;, None)
-              output_state = output.get(&quot;State&quot;)
+              # output_state = output.get(&quot;State&quot;)
 
               internal_probe_reading = internal_probe.get(&quot;Temperature&quot;, None)
 
               logger.log_message(f&quot;{device_name} Temperature: {device_temp}°C.&quot;, &quot;detailed&quot;)
-              logger.log_message(f&quot;{output_name} State: {output_state}.&quot;, &quot;detailed&quot;)
+              # logger.log_message(f&quot;{output_name} State: {output_state}.&quot;, &quot;detailed&quot;)
               logger.log_message(f&quot;    {device_name} Internal Probe reading: {internal_probe_reading}°C&quot;, &quot;detailed&quot;)
 
               if has_external_probes:
@@ -1036,6 +1047,8 @@
                   logger.log_message(f&quot;    {ext_temp_probe_name1} (ID: {temp_probe1_id}) reading: {temp_probe1_reading}°C last updated at {temp_probe1_time}&quot;, &quot;detailed&quot;)
                   logger.log_message(f&quot;    {ext_temp_probe_name2} (ID: {temp_probe2_id}) reading: {temp_probe2_reading}°C last updated at {temp_probe2_time}&quot;, &quot;detailed&quot;)
 
+                  write_reading_to_csv(device_name, ext_temp_probe_name1, temp_probe1_reading)
+                  write_reading_to_csv(device_name, ext_temp_probe_name2, temp_probe2_reading)
               time.sleep(loop_delay)
               loop_count += 1
 

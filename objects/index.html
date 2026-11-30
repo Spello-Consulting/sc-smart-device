@@ -1089,8 +1089,11 @@
 <p>Temperature Probe components will also have these attrbutes:</p>
 <ul>
 <li><strong>ProbeID</strong>: The internal ID assigned by the Shelly device to this add-on. Typically an integer starting at 100.</li>
-<li><strong>Temperature</strong>: Reported temperature reading for this probe in C.</li>
-<li><strong>LastReadingTime</strong>: Last time this probe was read.</li>
+<li><strong>Temperature</strong>: Reported temperature reading for this probe in C. Reported as empty (<code>None</code>) when the probe is unavailable or when a raw reading falls outside the configured MinTemp / MaxTemp range.</li>
+<li><strong>LastReadingTime</strong>: Last time this probe was read. Not updated when a reading is rejected for falling outside the MinTemp / MaxTemp range, so that a rejected reading is not treated as a fresh sample.</li>
+<li><strong>RequiresOutput</strong>: The name of an output that constrains this probe, if configured. The probe is only read while that output is on.~</li>
+<li><strong>MinTemp</strong>: Optional lower boundary for valid raw readings, if configured. A reading strictly below this is rejected.~</li>
+<li><strong>MaxTemp</strong>: Optional upper boundary for valid raw readings, if configured. A reading strictly above this is rejected.~</li>
 </ul>
 <p>Note, depending on the Shelly models, some of these attrbutes may be empty. For example, some earlier generation 1 models would report power but not voltage or current.</p>
 <h2 id="footnotes">Footnotes</h2>

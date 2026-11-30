@@ -987,12 +987,12 @@
 <p>Below is an example YAML configuration, as used by the code examples available at /examples.</p>
 <pre><code class="language-yaml">  Files:
     LogfileName: examples/logfile.log
-    LogfileVerbosity: detailed
+    LogfileVerbosity: debug
     ConsoleVerbosity: detailed
 
 
   SCSmartDevices:
-    AllowDebugLogging: False
+    AllowDebugLogging: True
     ResponseTimeout: 3
     RetryCount: 1
     RetryDelay: 2
@@ -1025,13 +1025,13 @@
       #     - Name: &quot;Spello Test O1&quot;
       #       Webhooks: True
       #     - Name: &quot;Spello Test O2&quot;
-      - Name: Power EM4
-        Model: Shelly3EM-63T
-        Hostname: 192.168.86.77
-        Meters:
-          - Name: &quot;Power EM4.1&quot;
-          - Name: &quot;Power EM4.2&quot;
-          - Name: &quot;Power EM4.3&quot;
+      # - Name: Power EM4
+      #   Model: Shelly3EM-63T
+      #   Hostname: 192.168.86.77
+      #   Meters:
+      #     - Name: &quot;Power EM4.1&quot;
+      #     - Name: &quot;Power EM4.2&quot;
+      #     - Name: &quot;Power EM4.3&quot;
       # - Name: Sydney Dev A
       #   Model: Shelly2PMG3
       #   Hostname: 192.168.86.30
@@ -1065,24 +1065,25 @@
       #     - Name: &quot;Sydney Dev B M1&quot;
       #   TempProbes:
       #     - Name: &quot;Sydney Dev B&quot;        
-      # - Name: Sydney Solar
-      #   Model: Shelly2PMG3
-      #   Hostname: 192.168.86.35
-      #   Simulate: False
-      #   ExpectOffline: True
-      #   Outputs:
-      #     - Name: &quot;Solar Pump Output&quot;
-      #       Size: &quot;Large&quot;
-      #     - Name: &quot;Solar Valve Output&quot;
-      #       Colour: &quot;Blue&quot;
-      #   Meters:
-      #     - Name: &quot;Solar Pump Meter&quot;
-      #     - Name: &quot;Solar Pump Output&quot;
-      #   TempProbes:
-      #     - Name: &quot;Sydney Solar&quot;
-      #     - Name: &quot;Temp Roof&quot;
-      #     - Name: &quot;Temp Solar Return&quot;
-      #     - Name: &quot;Temp Pool Water&quot;
+      - Name: Sydney Solar
+        Model: Shelly2PMG3
+        Hostname: 192.168.87.21
+        Simulate: False
+        ExpectOffline: True
+        Outputs:
+          - Name: &quot;Solar Pump Output&quot;
+            Size: &quot;Large&quot;
+          - Name: &quot;Solar Valve Output&quot;
+            Colour: &quot;Blue&quot;
+        Meters:
+          - Name: &quot;Solar Pump Meter&quot;
+          - Name: &quot;Solar Pump Output&quot;
+        TempProbes:
+          - Name: &quot;Sydney Solar&quot;
+          - Name: &quot;Temp Roof&quot;
+            # MaxTemp: 28.1
+          - Name: &quot;Temp Solar Return&quot;
+          - Name: &quot;Temp Pool Water&quot;
       # - Name: Sydney Panel EM1
       #   Model: ShellyEMG3
       #   Hostname: 192.168.86.44
@@ -1220,7 +1221,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">TempProbes</td>
-<td style="text-align: left;">A list of dicts defining the temperature probes connected to a Shelly Add-on that's plugged into this device. For each one you must define a Name key that matches the name given to the probe in the app (see below).<br><br>  Optionally, use the <strong>RequiresOutput</strong> key to specify the name of an output device that constrains this temp probe. If set, the temperature reading will only be updated when this output is on.</td>
+<td style="text-align: left;">A list of dicts defining the temperature probes connected to a Shelly Add-on that's plugged into this device. For each one you must define a Name key that matches the name given to the probe in the app (see below).<br><br>  Optionally, use the <strong>RequiresOutput</strong> key to specify the name of an output device that constrains this temp probe. If set, the temperature reading will only be updated when this output is on.<br><br>  Optionally, use the <strong>MinTemp</strong> and/or <strong>MaxTemp</strong> keys to set a valid reading range for the probe. Either, both, or neither may be set. If a raw reading is strictly below MinTemp or strictly above MaxTemp, it is rejected and the probe's Temperature is reported as <code>None</code> for that read (as if the probe were unavailable), rather than surfacing a physically-impossible value (e.g. a DS18B20 power-on default of 85°C or a disconnected reading of -127°C). When both are set, MinTemp must be less than MaxTemp. Applies to both Shelly and Tasmota probes.</td>
 </tr>
 </tbody>
 </table>
