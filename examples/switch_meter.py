@@ -10,10 +10,10 @@ from sc_smart_device import SCSmartDevice
 
 # ------- Uncomment the relevant section below to test different devices and meters -------
 # Test a current Shelly energy Meter
-meter_device_name = "Power EM1"
+meter_device_name = "Power EM4"
 # output_name = "Power EM1 O1"
-meter1_name = "Power EM1.1"
-meter2_name = "Power EM1.2"
+meter1_name = "Power EM4.1"
+meter2_name = "Power EM4.2"
 
 # Test a legacy Shelly energy Meter
 # meter_device_name = "Pool Solar"

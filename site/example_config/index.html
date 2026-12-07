@@ -536,6 +536,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../code_examples/firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading device firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../code_examples/webhooks/" class="md-nav__link">
         
   
@@ -1025,34 +1053,34 @@
       #     - Name: &quot;Spello Test O1&quot;
       #       Webhooks: True
       #     - Name: &quot;Spello Test O2&quot;
-      # - Name: Power EM4
-      #   Model: Shelly3EM-63T
-      #   Hostname: 192.168.86.77
-      #   Meters:
-      #     - Name: &quot;Power EM4.1&quot;
-      #     - Name: &quot;Power EM4.2&quot;
-      #     - Name: &quot;Power EM4.3&quot;
-      # - Name: Sydney Dev A
-      #   Model: Shelly2PMG3
-      #   Hostname: 192.168.86.30
-      #   Simulate: False
-      #   ExpectOffline: True
-      #   Inputs:
-      #     - Name: &quot;Sydney Dev A I1&quot;
-      #       Webhooks: True
-      #     - Name: &quot;Sydney Dev A I2&quot;
-      #   Outputs:
-      #     - Name: &quot;Sydney Dev A O1&quot;
-      #       Webhooks: True
-      #       Group: &quot;Living Room&quot;
-      #       Colour: &quot;Red&quot;
-      #     - Name: &quot;Sydney Dev A O2&quot;
-      #       Group: &quot;Living Room&quot;
-      #   Meters:
-      #     - Name: &quot;Sydney Dev A M1&quot;
-      #     - Name: &quot;Sydney Dev A M2&quot;
-      #   TempProbes:
-      #     - Name: &quot;Sydney Dev A&quot;
+      - Name: Power EM4
+        Model: Shelly3EM-63T
+        Hostname: 192.168.87.44
+        Meters:
+          - Name: &quot;Power EM4.1&quot;
+          - Name: &quot;Power EM4.2&quot;
+          - Name: &quot;Power EM4.3&quot;
+      - Name: Sydney Dev A
+        Model: Shelly2PMG3
+        Hostname: 192.168.87.5
+        Simulate: False
+        ExpectOffline: True
+        Inputs:
+          - Name: &quot;Sydney Dev A I1&quot;
+            Webhooks: True
+          - Name: &quot;Sydney Dev A I2&quot;
+        Outputs:
+          - Name: &quot;Sydney Dev A O1&quot;
+            Webhooks: True
+            Group: &quot;Living Room&quot;
+            Colour: &quot;Red&quot;
+          - Name: &quot;Sydney Dev A O2&quot;
+            Group: &quot;Living Room&quot;
+        Meters:
+          - Name: &quot;Sydney Dev A M1&quot;
+          - Name: &quot;Sydney Dev A M2&quot;
+        TempProbes:
+          - Name: &quot;Sydney Dev A&quot;
       # - Name: Sydney Dev B
       #   Model: Tasmota
       #   Hostname: 192.168.86.37
@@ -1084,15 +1112,24 @@
             # MaxTemp: 28.1
           - Name: &quot;Temp Solar Return&quot;
           - Name: &quot;Temp Pool Water&quot;
-      # - Name: Sydney Panel EM1
-      #   Model: ShellyEMG3
-      #   Hostname: 192.168.86.44
-      #   Outputs:
-      #     - Name: &quot;Sydney Panel EM1 O1&quot;
-      #   Meters:
-      #     - Name: &quot;Sydney Panel EM1 M1&quot;
-      #     - Name: &quot;Sydney Panel EM1 M2&quot;
-
+      - Name: Sydney Panel EM1
+        Model: ShellyEMG3
+        Hostname: 192.168.87.40
+        Outputs:
+          - Name: &quot;Sydney Panel EM1 O1&quot;
+        Meters:
+          - Name: &quot;Sydney Panel EM1 M1&quot;
+          - Name: &quot;Sydney Panel EM1 M2&quot;
+      - Name: Tasmota01 Living Room
+        Model: Tasmota
+        Simulate: False
+        ExpectOffline: True
+        Hostname: 192.168.87.25
+        Outputs:
+          - Name: Media Center Light
+            Group: Living Room
+        Meters:
+          - Name: &quot;Tasmota01 M1&quot;          
 </code></pre>
 <h2 id="configuration-reference">Configuration Reference</h2>
 <p>The following SCSmartDevices: keys are supported:</p>

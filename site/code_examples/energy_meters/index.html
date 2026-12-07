@@ -486,6 +486,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading device firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../webhooks/" class="md-nav__link">
         
   
@@ -972,11 +1000,18 @@
   from sc_smart_device import SCSmartDevice
 
   # ------- Uncomment the relevant section below to test different devices and meters -------
-  # Test a Shelly energy Meter
-  meter_device_name = &quot;Sydney Panel EM1&quot;
-  output_name = &quot;Sydney Panel EM1 O1&quot;
-  meter1_name = &quot;Sydney Panel EM1 M1&quot;
-  meter2_name = &quot;Sydney Panel EM1 M2&quot;
+  # Test a current Shelly energy Meter
+  meter_device_name = &quot;Power EM4&quot;
+  # output_name = &quot;Power EM1 O1&quot;
+  meter1_name = &quot;Power EM4.1&quot;
+  meter2_name = &quot;Power EM4.2&quot;
+
+  # Test a legacy Shelly energy Meter
+  # meter_device_name = &quot;Pool Solar&quot;
+  # # output_name = &quot;Power EM1 O1&quot;
+  # meter1_name = &quot;Solar Pump Meter&quot;
+  # meter2_name = &quot;Solar Valve Meter&quot;
+
 
   # Test a Tasmota switch
   # meter_device_name = &quot;Sydney Dev B&quot;
@@ -996,7 +1031,7 @@
       # Get the device and components
       try:
           meter_device = smart_switch_control.get_device(meter_device_name)
-          output = smart_switch_control.get_device_component(&quot;output&quot;, output_name)
+          # output = smart_switch_control.get_device_component(&quot;output&quot;, output_name)
           meter1 = smart_switch_control.get_device_component(&quot;meter&quot;, meter1_name)
           meter2 = smart_switch_control.get_device_component(&quot;meter&quot;, meter2_name) if meter2_name else None
       except RuntimeError as e:
@@ -1019,7 +1054,7 @@
               meter2_power = meter2.get(&quot;Power&quot;, False) if meter2 else False
               meter2_energy = meter2.get(&quot;Energy&quot;, False) if meter2 else False
 
-              logger.log_message(f&quot;{output_name} State: {output.get('State', False)}.&quot;, &quot;detailed&quot;)
+              # logger.log_message(f&quot;{output_name} State: {output.get('State', False)}.&quot;, &quot;detailed&quot;)
               logger.log_message(f&quot;{meter1_name} Volts: {meter1_volts}, Power: {meter1_power}, Energy: {meter1_energy}.&quot;, &quot;detailed&quot;)
               if meter2:
                   logger.log_message(f&quot;{meter2_name} Volts: {meter2_volts}, Power: {meter2_power}, Energy: {meter2_energy}.&quot;, &quot;detailed&quot;)

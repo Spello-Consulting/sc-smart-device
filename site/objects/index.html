@@ -417,6 +417,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../code_examples/firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading device firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../code_examples/webhooks/" class="md-nav__link">
         
   
@@ -1040,6 +1068,10 @@
 <li><strong>Temperature</strong>: The internal temperature of the device in C, if available.^</li>
 <li><strong>Uptime</strong>: The uptime of the device in seconds, if available.^</li>
 <li><strong>RestartRequired</strong>: Whether the device requires a restart to apply changes, if available.^</li>
+<li><strong>Firmware</strong>: The running firmware version, if available. For Shelly Gen2+ devices this is the <code>ver</code> reported by <code>Shelly.GetDeviceInfo</code>; for Shelly Gen1 devices it is the <code>old_version</code> from the status reply; for Tasmota devices it is the <code>StatusFWR.Version</code> from the status reply.^</li>
+<li><strong>FirmwareID</strong>: The full firmware ID (<code>fw_id</code>) reported by Shelly Gen2+ devices, if available. Not reported by Shelly Gen1 or Tasmota devices.^</li>
+<li><strong>UpdateAvailable</strong>: Whether a newer stable firmware version is available for the device. Always False for Tasmota devices, which do not report update availability.^</li>
+<li><strong>AvailableFirmware</strong>: The available stable firmware version when <code>UpdateAvailable</code> is True, otherwise <code>None</code>.^</li>
 <li><strong>SupportedWebhooks</strong>: If this device supports webhooks, this will list the event types supported.</li>
 <li><strong>InstalledWebhooks</strong>: The list of webhooks currently installed on this device.</li>
 <li><strong>customkeylist</strong>: A list of any custom key / value pairs that have been added to the device via the configuration file.</li>
