@@ -81,6 +81,33 @@ def test_view_device_expect_offline():
     assert expect_offline is False, "Test device is not configured as ExpectOffline"
 
 
+def test_view_device_firmware():
+    """get_device_firmware() / get_device_firmware_id() should return the sim values."""
+    view = smart_device.get_view()
+    assert view.get_device_firmware(DEVICE_ID) == "1.4.4"
+    assert view.get_device_firmware_id(DEVICE_ID) == "20241011-114455/1.4.4-g6d2a586"
+
+
+def test_view_device_update_available():
+    """get_device_update_available() / get_device_available_firmware() reflect sim data."""
+    view = smart_device.get_view()
+    assert view.get_device_update_available(DEVICE_ID) is True
+    assert view.get_device_available_firmware(DEVICE_ID) == "1.5.0"
+
+
+def test_view_device_firmware_invalid_id():
+    """Firmware getters should raise IndexError for an unknown device ID."""
+    view = smart_device.get_view()
+    with pytest.raises(IndexError):
+        view.get_device_firmware(999)
+    with pytest.raises(IndexError):
+        view.get_device_firmware_id(999)
+    with pytest.raises(IndexError):
+        view.get_device_update_available(999)
+    with pytest.raises(IndexError):
+        view.get_device_available_firmware(999)
+
+
 def test_view_get_json_snapshot():
     """get_json_snapshot() should return a dict with the right component counts.
 
