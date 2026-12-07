@@ -7,6 +7,7 @@ import threading
 import time
 from http.server import ThreadingHTTPServer
 from importlib import resources
+from itertools import starmap
 from pathlib import Path
 from typing import NoReturn
 
@@ -30,6 +31,16 @@ FIRST_TEMP_PROBE_ID = 100
 # limit, e.g. a large ``Webhook.ListSupported`` reply on newer Gen3 firmware
 # ("Response bigger than 2000!!"). Surfaced in the ``_rpc_request`` error text.
 RPC_RESPONSE_TOO_LARGE_CODE = -113
+
+# Shelly RPC error code returned when a device doesn't recognise a method
+# ("No handler for <method>"). Used to detect firmware that predates
+# ``Webhook.ListAllSupported`` (2.0.0) so we can fall back to the deprecated
+# ``Webhook.ListSupported``. Undocumented but observed on real devices.
+RPC_METHOD_NOT_FOUND_CODE = 404
+
+# Safety cap on the number of ``Webhook.ListAllSupported`` pages fetched, so a
+# misbehaving device can never trap us in an unbounded pagination loop.
+MAX_WEBHOOK_LISTALL_PAGES = 50
 
 
 class ShellyProvider(BaseProvider):
@@ -924,40 +935,176 @@ class ShellyProvider(BaseProvider):
                 # Meter-only devices don't install webhooks and can overflow the
                 # 2000-byte RPC limit on Webhook.ListSupported — skip the call.
                 self._log_debug(
-                    f"Skipping Webhook.ListSupported for meter-only device {device.get('Name')!r}."
+                    f"Skipping supported-webhook enumeration for meter-only device {device.get('Name')!r}."
                 )
                 continue
+            supported = self._fetch_supported_webhooks(device)
+            if supported is not None:
+                device["SupportedWebhooks"] = supported
+
+    def _fetch_supported_webhooks(self, device: dict) -> list[dict] | None:
+        """Return the device's supported webhooks, or None if enumeration failed.
+
+        Prefers the paginated ``Webhook.ListAllSupported`` (Shelly firmware
+        ``2.0.0``+) and falls back to the deprecated ``Webhook.ListSupported``
+        only when the device doesn't recognise the newer method. Every failure
+        is logged and non-fatal: a single device that can't be enumerated must
+        never crash the application.
+
+        Args:
+            device: The internal mutable device dict.
+
+        Returns:
+            The normalized list of supported-webhook dicts (possibly empty), or
+            None when enumeration failed and the caller should leave the
+            device's existing ``SupportedWebhooks`` untouched.
+        """
+        try:
+            supported = self._list_all_supported_webhooks(device)
+        except (TimeoutError, RuntimeError) as e:
+            self._log_webhook_enum_failure(device, e, "Webhook.ListAllSupported")
+            return None
+        if supported is not None:
+            return supported
+
+        # Older firmware doesn't support ListAllSupported — fall back.
+        self._log_debug(
+            f"{device.get('Name')!r} doesn't support Webhook.ListAllSupported; "
+            "falling back to the deprecated Webhook.ListSupported."
+        )
+        try:
+            return self._list_supported_webhooks(device)
+        except (TimeoutError, RuntimeError) as e:
+            self._log_webhook_enum_failure(device, e, "Webhook.ListSupported")
+            return None
+
+    def _list_all_supported_webhooks(self, device: dict) -> list[dict] | None:
+        """Enumerate supported webhooks via the paginated ``Webhook.ListAllSupported``.
+
+        Pages through the device's supported events using the ``offset``
+        parameter until ``offset`` reaches the reported ``total``. This is the
+        method Shelly recommends from firmware ``2.0.0`` onwards; it avoids the
+        oversized single-shot response that ``Webhook.ListSupported`` can
+        produce on newer meter devices.
+
+        Args:
+            device: The internal mutable device dict.
+
+        Returns:
+            The normalized list of supported-webhook dicts, or None if the
+            device doesn't support the method (so the caller can fall back).
+
+        Raises:
+            RuntimeError: On any RPC error other than method-not-found. An RPC
+                timeout propagates as ``TimeoutError``. Both are handled by the
+                non-fatal caller, ``_fetch_supported_webhooks``.
+        """
+        collected: list[dict] = []
+        offset = 0
+        pages = 0
+        while pages < MAX_WEBHOOK_LISTALL_PAGES:
+            pages += 1
             try:
-                result, result_data = self._rpc_request(device, {"id": 0, "method": "Webhook.ListSupported"})
-                if not result:
-                    self.logger.log_message(f"Webhook.ListSupported failed for {device.get('Name')!r}.", "error")
-                    continue
-            except TimeoutError as e:
-                # A failure to enumerate supported webhooks on one device must
-                # never be fatal — log and move on to the next device.
-                self.logger.log_message(
-                    f"Timeout listing supported webhooks for {device.get('Name')!r}: {e}", "error"
+                result, result_data = self._rpc_request(
+                    device,
+                    {"id": 0, "method": "Webhook.ListAllSupported", "params": {"offset": offset}},
                 )
-                continue
             except RuntimeError as e:
-                if f"code {RPC_RESPONSE_TOO_LARGE_CODE}" in str(e):
-                    self.logger.log_message(
-                        f"Webhook.ListSupported response for {device.get('Name')!r} exceeded the device's "
-                        f"RPC size limit (code {RPC_RESPONSE_TOO_LARGE_CODE}); skipping webhook enumeration "
-                        "for this device.",
-                        "warning",
-                    )
-                else:
-                    self.logger.log_message(
-                        f"Error listing supported webhooks for {device.get('Name')!r}: {e}", "error"
-                    )
-                continue
-            else:
-                types_dict = result_data.get("types", {})
-                device["SupportedWebhooks"] = [
-                    {"name": k, **({"attrs": v["attrs"]} if "attrs" in v else {})}
-                    for k, v in types_dict.items()
-                ]
+                if self._is_method_not_supported(e):
+                    return None
+                raise
+            if not result:
+                break
+            types_list = result_data.get("types", [])
+            collected.extend(
+                self._webhook_type_entry(name, spec)
+                for item in types_list
+                for name, spec in item.items()
+            )
+            total = result_data.get("total")
+            offset = result_data.get("offset", offset) + len(types_list)
+            if not types_list or total is None or offset >= total:
+                break
+        else:
+            self.logger.log_message(
+                f"Webhook.ListAllSupported for {device.get('Name')!r} exceeded "
+                f"{MAX_WEBHOOK_LISTALL_PAGES} pages; returning a partial list.",
+                "warning",
+            )
+        return collected
+
+    def _list_supported_webhooks(self, device: dict) -> list[dict]:
+        """Enumerate supported webhooks via the deprecated ``Webhook.ListSupported``.
+
+        Used only as a fallback for firmware that predates
+        ``Webhook.ListAllSupported``.
+
+        Args:
+            device: The internal mutable device dict.
+
+        Returns:
+            The normalized list of supported-webhook dicts (empty on a failed
+            RPC result that didn't raise). An RPC failure propagates as
+            ``TimeoutError`` / ``RuntimeError`` (including the oversized
+            ``-113``) and is handled by the non-fatal caller.
+        """
+        result, result_data = self._rpc_request(device, {"id": 0, "method": "Webhook.ListSupported"})
+        if not result:
+            return []
+        types_dict = result_data.get("types", {})
+        return list(starmap(self._webhook_type_entry, types_dict.items()))
+
+    @staticmethod
+    def _webhook_type_entry(name: str, spec: dict) -> dict:
+        """Normalize one supported-webhook entry into ``{"name", ["attrs"]}``.
+
+        Args:
+            name: The event name, e.g. ``"switch.on"``.
+            spec: The event's spec object, which may carry an ``attrs`` list.
+
+        Returns:
+            A dict with ``name`` and, when present, the event's ``attrs``.
+        """
+        entry: dict = {"name": name}
+        if isinstance(spec, dict) and "attrs" in spec:
+            entry["attrs"] = spec["attrs"]
+        return entry
+
+    @staticmethod
+    def _is_method_not_supported(error: Exception) -> bool:
+        """Return True if an RPC error means the device doesn't know the method.
+
+        Args:
+            error: The exception raised by ``_rpc_request``.
+
+        Returns:
+            True for Shelly's "No handler for <method>" / code 404 response.
+        """
+        text = str(error)
+        return f"code {RPC_METHOD_NOT_FOUND_CODE}" in text or "No handler" in text
+
+    def _log_webhook_enum_failure(self, device: dict, error: Exception, method: str) -> None:
+        """Log a non-fatal supported-webhook enumeration failure.
+
+        The oversized-response case (``-113``) is logged at ``warning`` with a
+        clear explanation; everything else is logged at ``error``.
+
+        Args:
+            device: The internal mutable device dict.
+            error: The exception raised while enumerating.
+            method: The RPC method that failed, for the log message.
+        """
+        if f"code {RPC_RESPONSE_TOO_LARGE_CODE}" in str(error):
+            self.logger.log_message(
+                f"{method} response for {device.get('Name')!r} exceeded the device's RPC size limit "
+                f"(code {RPC_RESPONSE_TOO_LARGE_CODE}); skipping webhook enumeration for this device.",
+                "warning",
+            )
+        else:
+            self.logger.log_message(
+                f"Error listing supported webhooks for {device.get('Name')!r} via {method}: {error}",
+                "error",
+            )
 
     def _install_webhooks(self, selected_device: dict | None = None) -> None:
         if not self.webhook_enabled:

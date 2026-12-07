@@ -118,9 +118,40 @@ Existing `tests/test_webhooks.py` continues to pass unchanged.
   crashing the app.
 - `README.md` / mkdocs: no structural change expected; will confirm during impl.
 
+## (d) Prefer `Webhook.ListAllSupported`, fall back to `Webhook.ListSupported`
+
+Added after the initial fixes, in the same PR.
+
+**Why the responses grew:** `Webhook.ListSupported` returns every supported
+event type in a single `types` object. Newer Gen3 firmware (2.x) advertises many
+more event types (energy-meter `em1.*`, BTHome sensor and button events, …),
+pushing the one-shot response past the device's 2000-byte RPC cap (`-113`).
+Shelly deprecated `Webhook.ListSupported` as of firmware `2.0.0` in favour of
+`Webhook.ListAllSupported`, which paginates via an `offset` parameter and returns
+`offset`/`total` — precisely to avoid oversized responses.
+
+**Implementation** — `_fetch_supported_webhooks()` orchestrates:
+
+1. `_list_all_supported_webhooks()` — pages through `Webhook.ListAllSupported`
+   (`offset` → `offset + len(types)` until `offset >= total`), capped at
+   `MAX_WEBHOOK_LISTALL_PAGES` for safety. Its `types` is an **array** of
+   single-key objects (vs. the deprecated method's `types` **dict**), normalized
+   through a shared `_webhook_type_entry()` helper.
+2. On a method-not-found reply (`_is_method_not_supported()`: Shelly's
+   `404 "No handler"`, via new constant `RPC_METHOD_NOT_FOUND_CODE`), it returns
+   `None` to signal fallback to the deprecated `_list_supported_webhooks()`.
+3. **Fallback is only for unsupported firmware.** Timeouts, `-113`, and other
+   RPC errors are logged (`_log_webhook_enum_failure()`, keeping the `-113`
+   warning) and skip the device — no fallback — so a transient error doesn't
+   silently retry with the deprecated method.
+
+The meter-only skip (b) still applies: those devices are skipped before either
+method is called.
+
 ## Out of scope
 
-- Re-plumbing `_rpc_request` to return structured error codes.
+- Re-plumbing `_rpc_request` to return structured error codes (the `-113` and
+  `404` cases are still detected via the error message text).
 - Changing how/whether meter webhooks are installed beyond skipping the
   supported-webhook enumeration for meter-only devices.
 

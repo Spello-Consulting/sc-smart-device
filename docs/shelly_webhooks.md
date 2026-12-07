@@ -21,20 +21,29 @@ Here's an example application:
   %}
 ```
 
-## Oversized or meter-only devices
+## How supported webhooks are enumerated
 
-Enumerating a device's supported webhooks (`Webhook.ListSupported`) is only done
-when webhooks are enabled in the [ShellyWebhooks section](example_config.md#shellywebhooks-key),
-and only for devices that have input or output components. **Meter-only devices**
-(for example the Gen3 `ShellyEMG3` energy meter) don't install webhooks the way
-inputs and outputs do, so the enumeration is skipped for them entirely.
+Enumerating a device's supported webhooks is only done when webhooks are enabled
+in the [ShellyWebhooks section](example_config.md#shellywebhooks-key), and only
+for devices that have input or output components. **Meter-only devices** (for
+example the Gen3 `ShellyEMG3` energy meter) don't install webhooks the way inputs
+and outputs do, so the enumeration is skipped for them entirely. A provider that
+doesn't use webhooks at all (webhooks disabled) never calls any `Webhook.*`
+method.
 
-Some devices on newer firmware can return a `Webhook.ListSupported` response that
-exceeds the device's 2000-byte RPC limit, in which case the device replies with
-`-113 "Response bigger than 2000!!"`. This — and any other failure to enumerate a
-single device's supported webhooks — is logged and skipped: one device that can't
-be enumerated never aborts initialisation of the rest. A provider that doesn't use
-webhooks at all (webhooks disabled) never calls any `Webhook.*` method.
+For devices that are enumerated, SCSmartDevices prefers Shelly's paginated
+[`Webhook.ListAllSupported`](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook#webhooklistallsupported)
+method (available from device firmware `2.0.0`), walking the `offset`/`total`
+pages until the full list is collected. If a device doesn't recognise that method
+(older firmware replies `404 "No handler"`), it falls back to the deprecated
+[`Webhook.ListSupported`](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook#webhooklistsupported).
+
+On newer firmware the single-shot `Webhook.ListSupported` response can exceed the
+device's 2000-byte RPC limit — it now advertises many more event types — in which
+case the device replies `-113 "Response bigger than 2000!!"`. Paginating through
+`Webhook.ListAllSupported` avoids this. Either way, any failure to enumerate a
+single device's supported webhooks is logged and skipped: one device that can't
+be enumerated never aborts initialisation of the rest.
 
 ## Pulling specific events from the queue
 
