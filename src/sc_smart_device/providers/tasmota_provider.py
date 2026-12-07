@@ -326,6 +326,9 @@ class TasmotaProvider(BaseProvider):
             "MacAddress": None,
             "Uptime": None,
             "Firmware": None,
+            "FirmwareID": None,
+            "UpdateAvailable": False,
+            "AvailableFirmware": None,
             "Temperature": None,
             "Inputs": 0,
             "Outputs": len(outputs_cfg),
@@ -616,7 +619,15 @@ class TasmotaProvider(BaseProvider):
             with file_path.open("r", encoding="utf-8") as f:
                 device_info = json.load(f)
             device["Online"] = True
-            for key in ("MacAddress", "Uptime", "Firmware", "Temperature"):
+            for key in (
+                "MacAddress",
+                "Uptime",
+                "Firmware",
+                "FirmwareID",
+                "UpdateAvailable",
+                "AvailableFirmware",
+                "Temperature",
+            ):
                 if key in device_info and key in device:
                     device[key] = device_info[key]
             device_index = device["Index"]

@@ -13,6 +13,7 @@ from sc_fixtures import (
     METER_2_NAME,
     OUTPUT_1_NAME,
     OUTPUT_2_NAME,
+    TASMOTA_DEVICE_ID,
     smart_device,
 )
 
@@ -93,6 +94,15 @@ def test_view_device_update_available():
     view = smart_device.get_view()
     assert view.get_device_update_available(DEVICE_ID) is True
     assert view.get_device_available_firmware(DEVICE_ID) == "1.5.0"
+
+
+def test_view_tasmota_device_firmware():
+    """A Tasmota device exposes its running firmware but reports no update support."""
+    view = smart_device.get_view()
+    assert view.get_device_firmware(TASMOTA_DEVICE_ID) == "14.3.0"
+    assert view.get_device_firmware_id(TASMOTA_DEVICE_ID) is None
+    assert view.get_device_update_available(TASMOTA_DEVICE_ID) is False
+    assert view.get_device_available_firmware(TASMOTA_DEVICE_ID) is None
 
 
 def test_view_device_firmware_invalid_id():
