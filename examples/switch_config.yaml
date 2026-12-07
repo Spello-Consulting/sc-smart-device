@@ -13,7 +13,7 @@ SCSmartDevices:
   SimulationFileFolder: simulation_files
   ShellyWebhooks:
     Enabled: True
-    Host: 192.168.86.10
+    Host: 192.168.86.74
     Port: 8787
     Path: /shelly/webhook
     DefaultWebhooks:
@@ -25,83 +25,57 @@ SCSmartDevices:
         - switch.on
         - switch.off  
   Devices:
-    # - Name: Spello Test
-    #   Model: Shelly2PMG3
-    #   Hostname: 192.168.86.36
-    #   Simulate: False
+    - Name: Sydney Dev A
+      Model: Shelly2PMG3
+      Hostname: 192.168.87.5
+      Simulate: False
+      ExpectOffline: True
+      Inputs:
+        - Name: "Sydney Dev A I1"
+          Webhooks: True
+        - Name: "Sydney Dev A I2"
+      Outputs:
+        - Name: "Sydney Dev A O1"
+          Webhooks: True
+          Group: "Living Room"
+          Colour: "Red"
+        - Name: "Sydney Dev A O2"
+          Group: "Living Room"
+      Meters:
+        - Name: "Sydney Dev A M1"
+        - Name: "Sydney Dev A M2"
+      TempProbes:
+        - Name: "Sydney Dev A"
+    - Name: Power EM1
+      Model: ShellyEMG3
+      Hostname: 192.168.87.40
+      ExpectOffline: True
+      Meters:
+        - Name: "Power EM1.1"
+        - Name: "Power EM1.2"
+    # - Name: Power EM3
+    #   Model: Shelly3EM-63W
+    #   Hostname: 192.168.87.43
     #   ExpectOffline: True
-    #   Inputs:
-    #     - Name: "Spello Test I1"
-    #       Webhooks: True
-    #     - Name: "Spello Test I2"
-    #   Outputs:
-    #     - Name: "Spello Test O1"
-    #       Webhooks: True
-    #     - Name: "Spello Test O2"
-    # - Name: Power EM4
-    #   Model: Shelly3EM-63T
-    #   Hostname: 192.168.86.77
     #   Meters:
-    #     - Name: "Power EM4.1"
-    #     - Name: "Power EM4.2"
-    #     - Name: "Power EM4.3"
-    # - Name: Sydney Dev A
-    #   Model: Shelly2PMG3
-    #   Hostname: 192.168.86.30
-    #   Simulate: False
-    #   ExpectOffline: True
-    #   Inputs:
-    #     - Name: "Sydney Dev A I1"
-    #       Webhooks: True
-    #     - Name: "Sydney Dev A I2"
-    #   Outputs:
-    #     - Name: "Sydney Dev A O1"
-    #       Webhooks: True
-    #       Group: "Living Room"
-    #       Colour: "Red"
-    #     - Name: "Sydney Dev A O2"
-    #       Group: "Living Room"
-    #   Meters:
-    #     - Name: "Sydney Dev A M1"
-    #     - Name: "Sydney Dev A M2"
-    #   TempProbes:
-    #     - Name: "Sydney Dev A"
-    # - Name: Sydney Dev B
-    #   Model: Tasmota
-    #   Hostname: 192.168.86.37
-    #   Simulate: False
-    #   ExpectOffline: True
-    #   Outputs:
-    #     - Name: "Sydney Dev B O1"
-    #       Group: "Dining Room"
-    #   Meters:
-    #     - Name: "Sydney Dev B M1"
-    #   TempProbes:
-    #     - Name: "Sydney Dev B"        
-    - Name: Sydney Solar
+    #     - Name: "Power EM3.1"
+    #     - Name: "Power EM3.2"
+    #     - Name: "Power EM3.3"
+    - Name: Pool Solar
       Model: Shelly2PMG3
       Hostname: 192.168.87.21
+      Outputs:
+        - Name: "Solar Pump"
+        - Name: "Solar Valve"
+      Meters:
+        - Name: "Solar Pump Meter"
+        - Name: "Solar Valve Meter"
+    - Name: Network Rack
+      Model: Shelly1PMG3
+      Hostname: 192.168.87.24
       Simulate: False
       ExpectOffline: True
       Outputs:
-        - Name: "Solar Pump Output"
-          Size: "Large"
-        - Name: "Solar Valve Output"
-          Colour: "Blue"
+        - Name: "Network Rack O1"
       Meters:
-        - Name: "Solar Pump Meter"
-        - Name: "Solar Pump Output"
-      TempProbes:
-        - Name: "Sydney Solar"
-        - Name: "Temp Roof"
-          # MaxTemp: 28.1
-        - Name: "Temp Solar Return"
-        - Name: "Temp Pool Water"
-    # - Name: Sydney Panel EM1
-    #   Model: ShellyEMG3
-    #   Hostname: 192.168.86.44
-    #   Outputs:
-    #     - Name: "Sydney Panel EM1 O1"
-    #   Meters:
-    #     - Name: "Sydney Panel EM1 M1"
-    #     - Name: "Sydney Panel EM1 M2"
+        - Name: "Network Rack M1"
