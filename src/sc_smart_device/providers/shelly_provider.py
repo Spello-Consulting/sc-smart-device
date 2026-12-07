@@ -1294,8 +1294,9 @@ class ShellyProvider(BaseProvider):
                 raise RuntimeError(fatal) from e
             else:
                 if self.allow_debug_logging:
-                    debug_file = Path(f"{device['Name']} RPC {payload.get('method')} response.json")
+                    debug_file = Path(f"logs/smart-device-debug/{device['Name']} RPC {payload.get('method')} response.json")
                     try:
+                        debug_file.parent.mkdir(parents=True, exist_ok=True)
                         with debug_file.open("w", encoding="utf-8") as f:
                             json.dump(resp_payload, f, indent=2, ensure_ascii=False)
                     except OSError:
