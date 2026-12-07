@@ -11,14 +11,14 @@ from sc_smart_device import SCSmartDevice
 
 # ------- Uncomment the relevant section below to test different devices and meters -------
 # Test a Shelly switch
-# device_identity = "Sydney Dev A"
-# output_identity = "Sydney Dev A O1"
-# meter_identity = "Sydney Dev A M1"
+device_identity = "Sydney Dev A"
+output_identity = "Sydney Dev A O1"
+meter_identity = "Sydney Dev A M1"
 
 # Test a Tasmota switch
-device_identity = "Sydney Dev B"
-output_identity = "Sydney Dev B O1"
-meter_identity = "Sydney Dev B M1"
+# device_identity = "Sydney Dev B"
+# output_identity = "Sydney Dev B O1"
+# meter_identity = "Sydney Dev B M1"
 
 
 def test_basic(logger: SCLogger, smart_switch_control: SCSmartDevice) -> None:

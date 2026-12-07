@@ -13,6 +13,7 @@ from sc_fixtures import (
     METER_2_NAME,
     OUTPUT_1_NAME,
     OUTPUT_2_NAME,
+    TASMOTA_DEVICE_ID,
     smart_device,
 )
 
@@ -79,6 +80,42 @@ def test_view_device_expect_offline():
     expect_offline = view.get_device_expect_offline(DEVICE_ID)
     assert isinstance(expect_offline, bool), "get_device_expect_offline() should return a bool"
     assert expect_offline is False, "Test device is not configured as ExpectOffline"
+
+
+def test_view_device_firmware():
+    """get_device_firmware() / get_device_firmware_id() should return the sim values."""
+    view = smart_device.get_view()
+    assert view.get_device_firmware(DEVICE_ID) == "1.4.4"
+    assert view.get_device_firmware_id(DEVICE_ID) == "20241011-114455/1.4.4-g6d2a586"
+
+
+def test_view_device_update_available():
+    """get_device_update_available() / get_device_available_firmware() reflect sim data."""
+    view = smart_device.get_view()
+    assert view.get_device_update_available(DEVICE_ID) is True
+    assert view.get_device_available_firmware(DEVICE_ID) == "1.5.0"
+
+
+def test_view_tasmota_device_firmware():
+    """A Tasmota device exposes its running firmware but reports no update support."""
+    view = smart_device.get_view()
+    assert view.get_device_firmware(TASMOTA_DEVICE_ID) == "14.3.0"
+    assert view.get_device_firmware_id(TASMOTA_DEVICE_ID) is None
+    assert view.get_device_update_available(TASMOTA_DEVICE_ID) is False
+    assert view.get_device_available_firmware(TASMOTA_DEVICE_ID) is None
+
+
+def test_view_device_firmware_invalid_id():
+    """Firmware getters should raise IndexError for an unknown device ID."""
+    view = smart_device.get_view()
+    with pytest.raises(IndexError):
+        view.get_device_firmware(999)
+    with pytest.raises(IndexError):
+        view.get_device_firmware_id(999)
+    with pytest.raises(IndexError):
+        view.get_device_update_available(999)
+    with pytest.raises(IndexError):
+        view.get_device_available_firmware(999)
 
 
 def test_view_get_json_snapshot():

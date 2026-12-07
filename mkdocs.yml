@@ -33,6 +33,7 @@ nav:
       - Basic switch control: code_examples/basic.md
       - Reading energy meters: code_examples/energy_meters.md
       - Reading temperature probes: code_examples/temp_probes.md
+      - Reading device firmware: code_examples/firmware.md
       - Using webhooks: code_examples/webhooks.md
       - Using thread safe views: code_examples/device_view.md
       - Using threading: code_examples/device_worker.md  

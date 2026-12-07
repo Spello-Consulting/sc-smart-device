@@ -182,6 +182,85 @@ class SmartDeviceView:
         except (ValueError, TypeError):
             return None
 
+    def get_device_firmware(self, device_id: int) -> str | None:
+        """Return the running firmware version of the device, if known.
+
+        For Shelly Gen2+ devices this is the ``ver`` reported by
+        ``Shelly.GetDeviceInfo``; for Shelly Gen1 devices it is the
+        ``old_version`` from the status reply. Returns None when the firmware
+        version is not available (e.g. the device has not yet been reached).
+
+        Args:
+            device_id: The integer device ID.
+
+        Returns:
+            The firmware version string, or None if unavailable.
+
+        Raises:
+            IndexError: If the device ID is not found.
+        """  # noqa: DOC502
+        if device_id not in self._devices_by_id:
+            self._raise_index_error(f"Invalid device ID: {device_id}")
+        val = self._devices_by_id[device_id].get("Firmware")
+        return str(val) if val is not None else None
+
+    def get_device_firmware_id(self, device_id: int) -> str | None:
+        """Return the running firmware ID of the device, if known.
+
+        This is the full ``fw_id`` reported by ``Shelly.GetDeviceInfo`` on
+        Shelly Gen2+ devices (e.g. ``"20231219-134356/1.1.0-g..."``). It is not
+        available on Gen1 devices and returns None there.
+
+        Args:
+            device_id: The integer device ID.
+
+        Returns:
+            The firmware ID string, or None if unavailable.
+
+        Raises:
+            IndexError: If the device ID is not found.
+        """  # noqa: DOC502
+        if device_id not in self._devices_by_id:
+            self._raise_index_error(f"Invalid device ID: {device_id}")
+        val = self._devices_by_id[device_id].get("FirmwareID")
+        return str(val) if val is not None else None
+
+    def get_device_update_available(self, device_id: int) -> bool:
+        """Return whether a stable firmware update is available for the device.
+
+        Args:
+            device_id: The integer device ID.
+
+        Returns:
+            True if a newer stable firmware version is available, False
+            otherwise (including when update information is unknown).
+
+        Raises:
+            IndexError: If the device ID is not found.
+        """  # noqa: DOC502
+        if device_id not in self._devices_by_id:
+            self._raise_index_error(f"Invalid device ID: {device_id}")
+        return bool(self._devices_by_id[device_id].get("UpdateAvailable", False))
+
+    def get_device_available_firmware(self, device_id: int) -> str | None:
+        """Return the available stable firmware version for the device, if any.
+
+        Args:
+            device_id: The integer device ID.
+
+        Returns:
+            The available stable firmware version string when an update is
+            available, or None when the device is up to date or the information
+            is unknown.
+
+        Raises:
+            IndexError: If the device ID is not found.
+        """  # noqa: DOC502
+        if device_id not in self._devices_by_id:
+            self._raise_index_error(f"Invalid device ID: {device_id}")
+        val = self._devices_by_id[device_id].get("AvailableFirmware")
+        return str(val) if val is not None else None
+
     def all_devices_online(self) -> bool:
         """Return True if every configured device is currently online.
 

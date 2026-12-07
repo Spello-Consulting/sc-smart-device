@@ -395,6 +395,8 @@ class ShellyProvider(BaseProvider):
                     if tp["DeviceIndex"] == idx:
                         return_str += f"    [{tp['ComponentIndex']}] id={tp['ID']} name={tp['Name']!r} temp={tp['Temperature']}°C  last_read={tp['LastReadingTime']}\n"
                 return_str += f"  MAC: {device['MacAddress']}  Uptime: {device['Uptime']}s  Temp: {device['Temperature']}°C\n"
+                fw_update = device["AvailableFirmware"] if device["UpdateAvailable"] else "up to date"
+                return_str += f"  Firmware: {device['Firmware']}  Update: {fw_update}\n"
                 return_str += f"  TotalPower: {device['TotalPower']}W  TotalEnergy: {device['TotalEnergy']}Wh\n"
                 if device["SupportedWebhooks"]:
                     return_str += f"  Supported Webhooks: {len(device['SupportedWebhooks'])}\n"
@@ -561,6 +563,10 @@ class ShellyProvider(BaseProvider):
             "Temperature": None,
             "Uptime": None,
             "RestartRequired": None,
+            "Firmware": None,
+            "FirmwareID": None,
+            "UpdateAvailable": False,
+            "AvailableFirmware": None,
             "WebhookInstallPending": False,
             "SupportedWebhooks": [],
             "InstalledWebhooks": [],
@@ -753,6 +759,7 @@ class ShellyProvider(BaseProvider):
                 device["MacAddress"] = result_data.get("sys", {}).get("mac")
                 device["Uptime"] = result_data.get("sys", {}).get("uptime")
                 device["RestartRequired"] = result_data.get("sys", {}).get("restart_required", False)
+                self._apply_rpc_firmware_updates(device, result_data)
 
                 for inp in self._inputs:
                     if inp["DeviceIndex"] == device["Index"]:
@@ -809,6 +816,7 @@ class ShellyProvider(BaseProvider):
                 device["MacAddress"] = result_data.get("mac")
                 device["Uptime"] = result_data.get("uptime")
                 device["RestartRequired"] = result_data.get("update", {}).get("has_update", False)
+                self._apply_rest_firmware_updates(device, result_data)
                 if device["TemperatureMonitoring"]:
                     device["Temperature"] = result_data.get("temperature")
 
@@ -1319,6 +1327,65 @@ class ShellyProvider(BaseProvider):
         device["GetConfig"] = False
         if config_response and device["Protocol"] == "RPC":
             self._extract_temp_probe_config(device, config_response)
+            self._fetch_rpc_firmware_info(device)
+
+    def _fetch_rpc_firmware_info(self, device: dict) -> None:
+        """Record the running firmware version and ID for a Gen2+ device.
+
+        The running firmware version is only exposed by ``Shelly.GetDeviceInfo``
+        (not by ``Shelly.GetStatus``), so it is fetched here, during the once-off
+        config refresh, and stored on the device dict. Available-update
+        information is refreshed on every poll by
+        :meth:`_apply_rpc_firmware_updates`.
+
+        Failures are logged and swallowed: a device that does not answer this
+        call still reports the rest of its status.
+
+        Args:
+            device: The internal device dict (RPC protocol).
+        """
+        try:
+            result, result_data = self._rpc_request(device, {"id": 0, "method": "Shelly.GetDeviceInfo"})
+        except (TimeoutError, RuntimeError) as e:
+            self.logger.log_message(f"Error getting device info for {device['Label']}: {e}", "error")
+            return
+        if result:
+            device["Firmware"] = result_data.get("ver")
+            device["FirmwareID"] = result_data.get("fw_id")
+
+    @staticmethod
+    def _apply_rpc_firmware_updates(device: dict, result_data: dict) -> None:
+        """Record available firmware-update information from a Gen2+ status reply.
+
+        Reads ``sys.available_updates`` from a ``Shelly.GetStatus`` response and
+        stores whether a stable update is available and, if so, its version.
+
+        Args:
+            device: The internal device dict (RPC protocol).
+            result_data: The parsed ``Shelly.GetStatus`` response.
+        """
+        available_updates = result_data.get("sys", {}).get("available_updates") or {}
+        stable_version = (available_updates.get("stable") or {}).get("version")
+        device["AvailableFirmware"] = stable_version
+        device["UpdateAvailable"] = stable_version is not None
+
+    @staticmethod
+    def _apply_rest_firmware_updates(device: dict, result_data: dict) -> None:
+        """Record firmware information from a Gen1 REST status reply.
+
+        The Gen1 ``/status`` ``update`` object carries the running firmware
+        version (``old_version``), whether a newer build is available
+        (``has_update``) and the available version (``new_version``).
+
+        Args:
+            device: The internal device dict (REST protocol).
+            result_data: The parsed Gen1 ``/status`` response.
+        """
+        update = result_data.get("update") or {}
+        device["Firmware"] = update.get("old_version")
+        has_update = bool(update.get("has_update", False))
+        device["UpdateAvailable"] = has_update
+        device["AvailableFirmware"] = update.get("new_version") if has_update else None
 
     def _get_device_config(self, device: dict) -> dict:
         if device["Simulate"]:
@@ -1536,7 +1603,15 @@ class ShellyProvider(BaseProvider):
             with file_path.open("r", encoding="utf-8") as f:
                 device_info = json.load(f)
             device_index = device["Index"]
-            for key in ("MACAddress", "Uptime", "RestartRequired"):
+            for key in (
+                "MacAddress",
+                "Uptime",
+                "RestartRequired",
+                "Firmware",
+                "FirmwareID",
+                "UpdateAvailable",
+                "AvailableFirmware",
+            ):
                 if key in device_info and key in device:
                     device[key] = device_info[key]
             if device_info.get("Inputs") and device["Inputs"] > 0:

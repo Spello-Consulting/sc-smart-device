@@ -38,6 +38,10 @@ Each device has the following attrbutes
 - **Temperature**: The internal temperature of the device in C, if available.^
 - **Uptime**: The uptime of the device in seconds, if available.^
 - **RestartRequired**: Whether the device requires a restart to apply changes, if available.^
+- **Firmware**: The running firmware version, if available. For Shelly Gen2+ devices this is the `ver` reported by `Shelly.GetDeviceInfo`; for Shelly Gen1 devices it is the `old_version` from the status reply; for Tasmota devices it is the `StatusFWR.Version` from the status reply.^
+- **FirmwareID**: The full firmware ID (`fw_id`) reported by Shelly Gen2+ devices, if available. Not reported by Shelly Gen1 or Tasmota devices.^
+- **UpdateAvailable**: Whether a newer stable firmware version is available for the device. Always False for Tasmota devices, which do not report update availability.^
+- **AvailableFirmware**: The available stable firmware version when `UpdateAvailable` is True, otherwise `None`.^
 - **SupportedWebhooks**: If this device supports webhooks, this will list the event types supported.
 - **InstalledWebhooks**: The list of webhooks currently installed on this device.
 - **customkeylist**: A list of any custom key / value pairs that have been added to the device via the configuration file.

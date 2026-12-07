@@ -12,7 +12,10 @@
   "Online": true,
   "MacAddress": null,
   "Uptime": null,
-  "Firmware": null,
+  "Firmware": "14.3.0",
+  "FirmwareID": null,
+  "UpdateAvailable": false,
+  "AvailableFirmware": null,
   "Temperature": null,
   "Inputs": [],
   "Outputs": [
