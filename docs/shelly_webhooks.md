@@ -21,6 +21,21 @@ Here's an example application:
   %}
 ```
 
+## Oversized or meter-only devices
+
+Enumerating a device's supported webhooks (`Webhook.ListSupported`) is only done
+when webhooks are enabled in the [ShellyWebhooks section](example_config.md#shellywebhooks-key),
+and only for devices that have input or output components. **Meter-only devices**
+(for example the Gen3 `ShellyEMG3` energy meter) don't install webhooks the way
+inputs and outputs do, so the enumeration is skipped for them entirely.
+
+Some devices on newer firmware can return a `Webhook.ListSupported` response that
+exceeds the device's 2000-byte RPC limit, in which case the device replies with
+`-113 "Response bigger than 2000!!"`. This — and any other failure to enumerate a
+single device's supported webhooks — is logged and skipped: one device that can't
+be enumerated never aborts initialisation of the rest. A provider that doesn't use
+webhooks at all (webhooks disabled) never calls any `Webhook.*` method.
+
 ## Pulling specific events from the queue
 
 Incoming webhook events are held in an internal FIFO queue. Calling

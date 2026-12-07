@@ -26,6 +26,11 @@ DEFAULT_WEBHOOK_PORT = 8787
 DEFAULT_WEBHOOK_PATH = "/shelly/webhook"
 FIRST_TEMP_PROBE_ID = 100
 
+# Shelly RPC error code returned when a response exceeds the device's 2000-byte
+# limit, e.g. a large ``Webhook.ListSupported`` reply on newer Gen3 firmware
+# ("Response bigger than 2000!!"). Surfaced in the ``_rpc_request`` error text.
+RPC_RESPONSE_TOO_LARGE_CODE = -113
+
 
 class ShellyProvider(BaseProvider):
     """Shelly hardware provider.
@@ -82,8 +87,9 @@ class ShellyProvider(BaseProvider):
         self.is_device_online()
         if refresh_status:
             self.refresh_all_device_statuses()
-        self._set_supported_webhooks()
-        self._install_webhooks()
+        if self.webhook_enabled:
+            self._set_supported_webhooks()
+            self._install_webhooks()
         self._log_debug("ShellyProvider initialized successfully.")
 
     def get_device_status(self, device_identity: dict | int | str) -> bool:
@@ -202,6 +208,26 @@ class ShellyProvider(BaseProvider):
             if component.get("Webhooks"):
                 return True
         return False
+
+    def _device_has_controllable_components(self, device: dict) -> bool:
+        """Return True if the device has any input or output components.
+
+        Meter-only devices (e.g. the Gen3 ``ShellyEMG3`` energy meter) have no
+        inputs or outputs and don't need installed webhooks the way
+        inputs/outputs do. They are also the devices whose
+        ``Webhook.ListSupported`` response can exceed the 2000-byte RPC limit,
+        so the supported-webhook enumeration is skipped for them.
+
+        Args:
+            device: The internal mutable device dict.
+
+        Returns:
+            True when the device owns at least one input or output component.
+        """
+        return any(
+            component["DeviceIndex"] == device["Index"]
+            for component in self._inputs + self._outputs
+        )
 
     def install_webhook(  # noqa: PLR0912
         self,
@@ -808,7 +834,7 @@ class ShellyProvider(BaseProvider):
 
         self._calculate_device_energy_totals(device)
 
-        if device["Online"] and device["WebhookInstallPending"]:
+        if self.webhook_enabled and device["Online"] and device["WebhookInstallPending"]:
             self._set_supported_webhooks(device)
             if self.does_device_have_webhooks(device) and not device["InstalledWebhooks"]:
                 self._install_webhooks(device)
@@ -894,19 +920,38 @@ class ShellyProvider(BaseProvider):
                 if not device.get("Simulate") and not device.get("Online"):
                     device["WebhookInstallPending"] = True
                 continue
+            if not self._device_has_controllable_components(device):
+                # Meter-only devices don't install webhooks and can overflow the
+                # 2000-byte RPC limit on Webhook.ListSupported — skip the call.
+                self._log_debug(
+                    f"Skipping Webhook.ListSupported for meter-only device {device.get('Name')!r}."
+                )
+                continue
             try:
                 result, result_data = self._rpc_request(device, {"id": 0, "method": "Webhook.ListSupported"})
                 if not result:
                     self.logger.log_message(f"Webhook.ListSupported failed for {device.get('Name')!r}.", "error")
                     continue
             except TimeoutError as e:
-                msg = f"Timeout listing supported webhooks for {device.get('Name')!r}: {e}"
-                self.logger.log_message(msg, "error")
-                raise RuntimeError(msg) from e
+                # A failure to enumerate supported webhooks on one device must
+                # never be fatal — log and move on to the next device.
+                self.logger.log_message(
+                    f"Timeout listing supported webhooks for {device.get('Name')!r}: {e}", "error"
+                )
+                continue
             except RuntimeError as e:
-                msg = f"Error listing supported webhooks for {device.get('Name')!r}: {e}"
-                self.logger.log_message(msg, "error")
-                raise RuntimeError(msg) from e
+                if f"code {RPC_RESPONSE_TOO_LARGE_CODE}" in str(e):
+                    self.logger.log_message(
+                        f"Webhook.ListSupported response for {device.get('Name')!r} exceeded the device's "
+                        f"RPC size limit (code {RPC_RESPONSE_TOO_LARGE_CODE}); skipping webhook enumeration "
+                        "for this device.",
+                        "warning",
+                    )
+                else:
+                    self.logger.log_message(
+                        f"Error listing supported webhooks for {device.get('Name')!r}: {e}", "error"
+                    )
+                continue
             else:
                 types_dict = result_data.get("types", {})
                 device["SupportedWebhooks"] = [
