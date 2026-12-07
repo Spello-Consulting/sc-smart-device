@@ -9,11 +9,18 @@ from switch_init import switch_init
 from sc_smart_device import SCSmartDevice
 
 # ------- Uncomment the relevant section below to test different devices and meters -------
-# Test a Shelly energy Meter
-meter_device_name = "Sydney Panel EM1"
-output_name = "Sydney Panel EM1 O1"
-meter1_name = "Sydney Panel EM1 M1"
-meter2_name = "Sydney Panel EM1 M2"
+# Test a current Shelly energy Meter
+meter_device_name = "Power EM1"
+# output_name = "Power EM1 O1"
+meter1_name = "Power EM1.1"
+meter2_name = "Power EM1.2"
+
+# Test a legacy Shelly energy Meter
+# meter_device_name = "Pool Solar"
+# # output_name = "Power EM1 O1"
+# meter1_name = "Solar Pump Meter"
+# meter2_name = "Solar Valve Meter"
+
 
 # Test a Tasmota switch
 # meter_device_name = "Sydney Dev B"
@@ -33,7 +40,7 @@ def test_new_meter(logger: SCLogger, smart_switch_control: SCSmartDevice):
     # Get the device and components
     try:
         meter_device = smart_switch_control.get_device(meter_device_name)
-        output = smart_switch_control.get_device_component("output", output_name)
+        # output = smart_switch_control.get_device_component("output", output_name)
         meter1 = smart_switch_control.get_device_component("meter", meter1_name)
         meter2 = smart_switch_control.get_device_component("meter", meter2_name) if meter2_name else None
     except RuntimeError as e:
@@ -56,7 +63,7 @@ def test_new_meter(logger: SCLogger, smart_switch_control: SCSmartDevice):
             meter2_power = meter2.get("Power", False) if meter2 else False
             meter2_energy = meter2.get("Energy", False) if meter2 else False
 
-            logger.log_message(f"{output_name} State: {output.get('State', False)}.", "detailed")
+            # logger.log_message(f"{output_name} State: {output.get('State', False)}.", "detailed")
             logger.log_message(f"{meter1_name} Volts: {meter1_volts}, Power: {meter1_power}, Energy: {meter1_energy}.", "detailed")
             if meter2:
                 logger.log_message(f"{meter2_name} Volts: {meter2_volts}, Power: {meter2_power}, Energy: {meter2_energy}.", "detailed")

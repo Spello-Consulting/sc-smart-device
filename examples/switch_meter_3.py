@@ -11,9 +11,9 @@ from sc_smart_device import SCSmartDevice
 # ------- Uncomment the relevant section below to test different devices and meters -------
 # Test a Shelly energy Meter
 meter_device_name = "Power EM4"
-meter1_name = "Power EM4.1"
-meter2_name = "Power EM4.2"
-meter3_name = "Power EM4.3"
+meter1_name = "Power EM3.1"
+meter2_name = "Power EM3.2"
+meter3_name = "Power EM3.3"
 
 
 def test_new_meter(logger: SCLogger, smart_switch_control: SCSmartDevice):  # noqa: PLR0914
