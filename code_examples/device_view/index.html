@@ -417,6 +417,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading device firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../webhooks/" class="md-nav__link">
         
   
@@ -976,14 +1004,14 @@ with the <a href="../device_worker/">SmartDeviceWorker</a> class.</p>
 
   # ------- Uncomment the relevant section below to test different devices and meters -------
   # Test a Shelly switch
-  # device_identity = &quot;Sydney Dev A&quot;
-  # output_identity = &quot;Sydney Dev A O1&quot;
-  # meter_identity = &quot;Sydney Dev A M1&quot;
+  device_identity = &quot;Sydney Dev A&quot;
+  output_identity = &quot;Sydney Dev A O1&quot;
+  meter_identity = &quot;Sydney Dev A M1&quot;
 
   # Test a Tasmota switch
-  device_identity = &quot;Sydney Dev B&quot;
-  output_identity = &quot;Sydney Dev B O1&quot;
-  meter_identity = &quot;Sydney Dev B M1&quot;
+  # device_identity = &quot;Sydney Dev B&quot;
+  # output_identity = &quot;Sydney Dev B O1&quot;
+  # meter_identity = &quot;Sydney Dev B M1&quot;
 
 
   def test_basic(logger: SCLogger, smart_switch_control: SCSmartDevice) -&gt; None:

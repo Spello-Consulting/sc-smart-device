@@ -417,6 +417,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../code_examples/firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading device firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../code_examples/webhooks/" class="md-nav__link">
         
   
@@ -649,6 +677,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#how-supported-webhooks-are-enumerated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How supported webhooks are enumerated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pulling-specific-events-from-the-queue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -845,6 +884,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#how-supported-webhooks-are-enumerated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How supported webhooks are enumerated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pulling-specific-events-from-the-queue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -909,7 +959,7 @@ https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook#webhookc
   from sc_smart_device import SCSmartDevice
 
   # Test a Shelly switch
-  device_identity = &quot;Spello Test&quot;  # Change this to the name of your device in the configuration file
+  device_identity = &quot;Sydney Dev A&quot;  # Change this to the name of your device in the configuration file
 
   # Note: Webhooks are not supported on Tasmota devices, so no Tasmota test section for this example.
 
@@ -980,6 +1030,26 @@ https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook#webhookc
       main()
 
 </code></pre>
+<h2 id="how-supported-webhooks-are-enumerated">How supported webhooks are enumerated</h2>
+<p>Enumerating a device's supported webhooks is only done when webhooks are enabled
+in the <a href="../example_config/#shellywebhooks-key">ShellyWebhooks section</a>, and only
+for devices that have input or output components. <strong>Meter-only devices</strong> (for
+example the Gen3 <code>ShellyEMG3</code> energy meter) don't install webhooks the way inputs
+and outputs do, so the enumeration is skipped for them entirely. A provider that
+doesn't use webhooks at all (webhooks disabled) never calls any <code>Webhook.*</code>
+method.</p>
+<p>For devices that are enumerated, SCSmartDevices prefers Shelly's paginated
+<a href="https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook#webhooklistallsupported"><code>Webhook.ListAllSupported</code></a>
+method (available from device firmware <code>2.0.0</code>), walking the <code>offset</code>/<code>total</code>
+pages until the full list is collected. If a device doesn't recognise that method
+(older firmware replies <code>404 "No handler"</code>), it falls back to the deprecated
+<a href="https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook#webhooklistsupported"><code>Webhook.ListSupported</code></a>.</p>
+<p>On newer firmware the single-shot <code>Webhook.ListSupported</code> response can exceed the
+device's 2000-byte RPC limit — it now advertises many more event types — in which
+case the device replies <code>-113 "Response bigger than 2000!!"</code>. Paginating through
+<code>Webhook.ListAllSupported</code> avoids this. Either way, any failure to enumerate a
+single device's supported webhooks is logged and skipped: one device that can't
+be enumerated never aborts initialisation of the rest.</p>
 <h2 id="pulling-specific-events-from-the-queue">Pulling specific events from the queue</h2>
 <p>Incoming webhook events are held in an internal FIFO queue. Calling
 <code>pull_webhook_event()</code> with no arguments returns and removes the <strong>oldest</strong>
