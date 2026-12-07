@@ -47,7 +47,7 @@ SCSmartDevices:
     #     - Name: "Power EM4.3"
     # - Name: Sydney Dev A
     #   Model: Shelly2PMG3
-    #   Hostname: 192.168.86.30
+    #   Hostname: 192.168.87.05
     #   Simulate: False
     #   ExpectOffline: True
     #   Inputs:
@@ -97,11 +97,21 @@ SCSmartDevices:
           # MaxTemp: 28.1
         - Name: "Temp Solar Return"
         - Name: "Temp Pool Water"
-    # - Name: Sydney Panel EM1
-    #   Model: ShellyEMG3
-    #   Hostname: 192.168.86.44
-    #   Outputs:
-    #     - Name: "Sydney Panel EM1 O1"
-    #   Meters:
-    #     - Name: "Sydney Panel EM1 M1"
-    #     - Name: "Sydney Panel EM1 M2"
+    - Name: Sydney Panel EM1
+      Model: ShellyEMG3
+      Hostname: 192.168.87.40
+      Outputs:
+        - Name: "Sydney Panel EM1 O1"
+      Meters:
+        - Name: "Sydney Panel EM1 M1"
+        - Name: "Sydney Panel EM1 M2"
+    - Name: Tasmota01 Living Room
+      Model: Tasmota
+      Simulate: False
+      ExpectOffline: True
+      Hostname: 192.168.87.25
+      Outputs:
+        - Name: Media Center Light
+          Group: Living Room
+      Meters:
+        - Name: "Tasmota01 M1"          
