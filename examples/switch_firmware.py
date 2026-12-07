@@ -12,7 +12,7 @@ from sc_smart_device import SCSmartDevice, SmartDeviceView
 device_name = "Sydney Dev A"
 
 # Test a Tasmota switch (reports the running firmware version only)
-# device_name = "Sydney Dev B"
+# device_name = "Tasmota01 Living Room"
 
 
 def test_firmware(logger: SCLogger, smart_switch_control: SCSmartDevice) -> None:

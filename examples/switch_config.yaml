@@ -45,27 +45,27 @@ SCSmartDevices:
     #     - Name: "Power EM4.1"
     #     - Name: "Power EM4.2"
     #     - Name: "Power EM4.3"
-    # - Name: Sydney Dev A
-    #   Model: Shelly2PMG3
-    #   Hostname: 192.168.87.05
-    #   Simulate: False
-    #   ExpectOffline: True
-    #   Inputs:
-    #     - Name: "Sydney Dev A I1"
-    #       Webhooks: True
-    #     - Name: "Sydney Dev A I2"
-    #   Outputs:
-    #     - Name: "Sydney Dev A O1"
-    #       Webhooks: True
-    #       Group: "Living Room"
-    #       Colour: "Red"
-    #     - Name: "Sydney Dev A O2"
-    #       Group: "Living Room"
-    #   Meters:
-    #     - Name: "Sydney Dev A M1"
-    #     - Name: "Sydney Dev A M2"
-    #   TempProbes:
-    #     - Name: "Sydney Dev A"
+    - Name: Sydney Dev A
+      Model: Shelly2PMG3
+      Hostname: 192.168.87.5
+      Simulate: False
+      ExpectOffline: True
+      Inputs:
+        - Name: "Sydney Dev A I1"
+          Webhooks: True
+        - Name: "Sydney Dev A I2"
+      Outputs:
+        - Name: "Sydney Dev A O1"
+          Webhooks: True
+          Group: "Living Room"
+          Colour: "Red"
+        - Name: "Sydney Dev A O2"
+          Group: "Living Room"
+      Meters:
+        - Name: "Sydney Dev A M1"
+        - Name: "Sydney Dev A M2"
+      TempProbes:
+        - Name: "Sydney Dev A"
     # - Name: Sydney Dev B
     #   Model: Tasmota
     #   Hostname: 192.168.86.37
