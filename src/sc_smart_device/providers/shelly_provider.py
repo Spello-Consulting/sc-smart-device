@@ -754,6 +754,32 @@ class ShellyProvider(BaseProvider):
             self._set_device_outputs_off(device)
             return False
 
+        # Issue 144: Under a weak Wi-Fi signal one of the per-meter EM1.GetStatus /
+        # EM1Data.GetStatus calls can briefly find the device offline and return no
+        # data, leaving fewer results than the device has meters. Previously this
+        # raised a (non-retryable) RuntimeError that aborted the whole refresh
+        # sequence. Treat it instead as a transient offline condition for this cycle
+        # — mirroring the handling above when the main status call fails — so the
+        # next refresh simply retries rather than failing the sequence.
+        if (
+            device["Protocol"] == "RPC"
+            and device["MetersSeperate"]
+            and (
+                len(em_result_data) != device["Meters"]
+                or len(emdata_result_data) != device["Meters"]
+            )
+        ):
+            self.logger.log_message(
+                f"{device['Label']}: incomplete meter data this cycle "
+                f"(EM1 {len(em_result_data)}/{device['Meters']}, "
+                f"EM1Data {len(emdata_result_data)}/{device['Meters']}) — "
+                "treating device as offline (likely weak Wi-Fi signal).",
+                "warning",
+            )
+            device["Online"] = False
+            self._set_device_outputs_off(device)
+            return False
+
         try:  # noqa: PLR1702
             if device["Protocol"] == "RPC":
                 device["MacAddress"] = result_data.get("sys", {}).get("mac")
@@ -776,8 +802,8 @@ class ShellyProvider(BaseProvider):
                     if meter["DeviceIndex"] == device["Index"]:
                         ci = meter["ComponentIndex"]
                         if device["MetersSeperate"]:
-                            if len(em_result_data) != device["Meters"] or len(emdata_result_data) != device["Meters"]:
-                                self._raise_runtime_error(f"{device['Label']}: EM1.GetStatus call count mismatch.")
+                            # Completeness of em_result_data / emdata_result_data is
+                            # verified above (Issue 144) before we reach this parse.
                             meter["Power"] = abs(em_result_data[ci].get("act_power") or 0) or None
                             meter["Voltage"] = em_result_data[ci].get("voltage")
                             meter["Current"] = em_result_data[ci].get("current")
