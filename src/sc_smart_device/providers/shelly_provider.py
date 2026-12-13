@@ -559,6 +559,7 @@ class ShellyProvider(BaseProvider):
             "MetersSeperate": model_dict.get("meters_seperate", False),
             "TemperatureMonitoring": model_dict.get("temperature_monitoring", True),
             "Online": False,
+            "LastSeen": None,
             "MacAddress": None,
             "Temperature": None,
             "Uptime": None,
@@ -718,6 +719,7 @@ class ShellyProvider(BaseProvider):
 
         if device["Simulate"]:
             self._import_device_information_from_json(device, create_if_no_file=True)
+            device["LastSeen"] = DateHelper.now()
             return True
 
         self._process_device_config(device)
@@ -878,6 +880,7 @@ class ShellyProvider(BaseProvider):
             raise RuntimeError(msg) from e
 
         self._calculate_device_energy_totals(device)
+        device["LastSeen"] = DateHelper.now()
 
         if self.webhook_enabled and device["Online"] and device["WebhookInstallPending"]:
             self._set_supported_webhooks(device)
@@ -1605,6 +1608,7 @@ class ShellyProvider(BaseProvider):
         file_path = self._get_simulation_file_path(device)
         try:
             info = self.get_device_information(device, refresh_status=False)
+            info.pop("LastSeen", None)  # runtime-only; not part of the simulated device state
             file_path.parent.mkdir(parents=True, exist_ok=True)
             with file_path.open("w", encoding="utf-8") as f:
                 json.dump(info, f, indent=2, ensure_ascii=False, default=str)

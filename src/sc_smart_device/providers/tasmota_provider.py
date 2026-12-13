@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, NoReturn
 from urllib.parse import quote
 
 import requests
-from sc_foundation import SCCommon, SCLogger
+from sc_foundation import DateHelper, SCCommon, SCLogger
 
 from sc_smart_device.models.capabilities import DeviceCapability
 from sc_smart_device.models.smart_device_status import SmartDeviceStatus
@@ -198,7 +198,6 @@ class TasmotaProvider(BaseProvider):
         lines.append("  Tasmota")
         return "\n".join(lines)
 
-
     def print_device_status(self, device_identity: int | str | None = None) -> str:
         device_index = None
         return_str = ""
@@ -323,6 +322,7 @@ class TasmotaProvider(BaseProvider):
             "Hostname": hostname,
             "Port": device_config.get("Port", 80),
             "Online": False,
+            "LastSeen": None,
             "MacAddress": None,
             "Uptime": None,
             "Firmware": None,
@@ -432,6 +432,7 @@ class TasmotaProvider(BaseProvider):
 
         if device["Simulate"]:
             self._import_device_information_from_json(device, create_if_no_file=True)
+            device["LastSeen"] = DateHelper.now()
             return True
 
         try:
@@ -460,10 +461,8 @@ class TasmotaProvider(BaseProvider):
                 if out["DeviceIndex"] != device["Index"]:
                     continue
                 ci = out["ComponentIndex"]
-                if num_outputs == 1:
-                    state_str = status_sts.get("POWER", "OFF")
-                else:
-                    state_str = status_sts.get(f"POWER{ci + 1}", "OFF")
+                power_key = "POWER" if num_outputs == 1 else f"POWER{ci + 1}"
+                state_str = status_sts.get(power_key, "OFF")
                 out["State"] = state_str.upper() == "ON"
 
             # Energy from StatusSNS.ENERGY
@@ -495,6 +494,7 @@ class TasmotaProvider(BaseProvider):
             self.logger.log_message(msg, "error")
             raise RuntimeError(msg) from e
 
+        device["LastSeen"] = DateHelper.now()
         return True
 
 # ── Output control ────────────────────────────────────────────────────────────
@@ -540,10 +540,8 @@ class TasmotaProvider(BaseProvider):
             return False, False
 
         # Confirm from response
-        if num_outputs == 1:
-            state_str = result_data.get("POWER", "OFF")
-        else:
-            state_str = result_data.get(f"POWER{ci + 1}", "OFF")
+        power_key = "POWER" if num_outputs == 1 else f"POWER{ci + 1}"
+        state_str = result_data.get(power_key, "OFF")
         output["State"] = state_str.upper() == "ON"
         self._calculate_device_energy_totals(device)
         return True, True
@@ -669,6 +667,7 @@ class TasmotaProvider(BaseProvider):
         file_path = self._get_simulation_file_path(device)
         try:
             info = self.get_device_information(device, refresh_status=False)
+            info.pop("LastSeen", None)  # runtime-only; not part of the simulated device state
             file_path.parent.mkdir(parents=True, exist_ok=True)
             with file_path.open("w", encoding="utf-8") as f:
                 json.dump(info, f, indent=2, ensure_ascii=False, default=str)

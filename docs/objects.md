@@ -34,6 +34,7 @@ Each device has the following attrbutes
 - **MetersSeperate**: Are the energy meters separate from the relay outputs?**
 - **TemperatureMonitoring**: Is internal temperature monitoring supported by the device?**
 - **Online**: Is the device online?^
+- **LastSeen**: The local (timezone-aware) datetime when the device status was last successfully retrieved from the device, or `None` if it has not been seen yet. Not updated when a status request fails, so it keeps the time of the last successful retrieval while the device is offline. For simulated devices, it is set each time the simulation file is read.^
 - **MacAddress**: The MAC address of the device, if available.^
 - **Temperature**: The internal temperature of the device in C, if available.^
 - **Uptime**: The uptime of the device in seconds, if available.^

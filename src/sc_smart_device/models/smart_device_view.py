@@ -144,6 +144,24 @@ class SmartDeviceView:
             self._raise_index_error(f"Invalid device ID: {device_id}")
         return bool(self._devices_by_id[device_id].get("Online", False))
 
+    def get_device_last_seen(self, device_id: int) -> dt.datetime | None:
+        """Return the local datetime when the device status was last retrieved.
+
+        Args:
+            device_id: The integer device ID.
+
+        Returns:
+            A timezone-aware ``datetime`` (local timezone) for the last
+            successful status retrieval, or None if the device has not yet
+            been seen.
+
+        Raises:
+            IndexError: If the device ID is not found.
+        """  # noqa: DOC502
+        if device_id not in self._devices_by_id:
+            self._raise_index_error(f"Invalid device ID: {device_id}")
+        return self._devices_by_id[device_id].get("LastSeen")
+
     def get_device_expect_offline(self, device_id: int) -> bool:
         """Return whether the device is configured to be expected offline.
 
