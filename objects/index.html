@@ -1064,6 +1064,7 @@
 <li><strong>MetersSeperate</strong>: Are the energy meters separate from the relay outputs?**</li>
 <li><strong>TemperatureMonitoring</strong>: Is internal temperature monitoring supported by the device?**</li>
 <li><strong>Online</strong>: Is the device online?^</li>
+<li><strong>LastSeen</strong>: The local (timezone-aware) datetime when the device status was last successfully retrieved from the device, or <code>None</code> if it has not been seen yet. Not updated when a status request fails, so it keeps the time of the last successful retrieval while the device is offline. For simulated devices, it is set each time the simulation file is read.^</li>
 <li><strong>MacAddress</strong>: The MAC address of the device, if available.^</li>
 <li><strong>Temperature</strong>: The internal temperature of the device in C, if available.^</li>
 <li><strong>Uptime</strong>: The uptime of the device in seconds, if available.^</li>
