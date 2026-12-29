@@ -8,7 +8,7 @@ API convention: ``GET http://<host>/cm?cmnd=<command>``
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 from urllib.parse import quote
 
 import requests
@@ -60,20 +60,43 @@ class TasmotaProvider(BaseProvider):
 # ── BaseProvider contract ─────────────────────────────────────────────────────
 
     def initialize_settings(self, provider_config: dict, refresh_status: bool = True) -> None:
-        """Load config, build device list for Tasmota devices only, optionally refresh state."""
+        """Load config, build device list for Tasmota devices only, optionally refresh state.
+
+        Devices that did not answer the initial ping are left offline rather than
+        queried, so an unreachable device costs one timeout at startup, not two.
+        They are queried again on the next status refresh.
+
+        Args:
+            provider_config: The ``SCSmartDevices`` config dict.
+            refresh_status: If True, fetch the state of every online device.
+        """
         self._add_devices_from_config(provider_config)
         if not self._devices:
             return  # nothing to do if no Tasmota devices in config
         self.is_device_online()
         if refresh_status:
-            self.refresh_all_device_statuses()
+            for device in self._devices:
+                if not device["Online"]:
+                    self._log_offline(device, "no response to ping")
+            self._refresh_devices([d for d in self._devices if d["Online"]])
         self._log_debug("TasmotaProvider initialized successfully.")
 
     def get_device_status(self, device_identity: dict | int | str) -> bool:
         return self._get_device_status(device_identity)
 
     def refresh_all_device_statuses(self) -> None:
-        for device in self._devices:
+        self._refresh_devices(self._devices)
+
+    def _refresh_devices(self, devices: list[dict[str, Any]]) -> None:
+        """Fetch the current status of each of the given devices.
+
+        Args:
+            devices: The internal device dicts to refresh.
+
+        Raises:
+            RuntimeError: If a device returns a status that cannot be parsed.
+        """
+        for device in devices:
             try:
                 self._get_device_status(device)
             except RuntimeError as e:
@@ -428,6 +451,21 @@ class TasmotaProvider(BaseProvider):
 # ── Device status ─────────────────────────────────────────────────────────────
 
     def _get_device_status(self, device_identity: dict | int | str) -> bool:
+        """Fetch a device's status and update its internal state.
+
+        A device that times out is marked offline, exactly as for a refused
+        connection, so that one unreachable device cannot abort startup or a
+        refresh of the remaining devices.
+
+        Args:
+            device_identity: Device dict, ID, or name.
+
+        Returns:
+            True if the status was retrieved, False if the device is offline.
+
+        Raises:
+            RuntimeError: If the device is unknown or its status cannot be parsed.
+        """
         device = self.get_device(device_identity)
 
         if device["Simulate"]:
@@ -438,8 +476,8 @@ class TasmotaProvider(BaseProvider):
         try:
             result, result_data = self._http_request(device, "Status 0")
         except TimeoutError as e:
-            self.logger.log_message(f"Timeout getting Tasmota status for {device['Label']}: {e}", "error")
-            raise
+            self._log_offline(device, str(e))
+            result, result_data = False, {}
         except RuntimeError as e:
             self.logger.log_message(f"Error getting Tasmota status for {device['Label']}: {e}", "error")
             raise
@@ -545,6 +583,22 @@ class TasmotaProvider(BaseProvider):
         output["State"] = state_str.upper() == "ON"
         self._calculate_device_energy_totals(device)
         return True, True
+
+    def _log_offline(self, device: dict[str, Any], reason: str) -> None:
+        """Log that a device is being treated as offline.
+
+        Logged as a warning, or only as a debug message if the device is
+        configured with ``ExpectOffline``.
+
+        Args:
+            device: The internal device dict.
+            reason: Why the device is considered offline.
+        """
+        message = f"{device['Label']} is unreachable, treating as offline: {reason}"
+        if device.get("ExpectOffline"):
+            self._log_debug(message)
+        else:
+            self.logger.log_message(message, "warning")
 
     def _set_device_outputs_off(self, device: dict) -> None:
         device["Online"] = False

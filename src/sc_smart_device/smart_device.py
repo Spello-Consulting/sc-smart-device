@@ -433,7 +433,8 @@ class SCSmartDevice:  # noqa: PLR0904
 
         Raises:
             RuntimeError: If the device is not found in the list of devices or if there is an error getting the status.
-            TimeoutError: If the device is online (ping) but the request times out while getting the device status.
+            TimeoutError: If a Shelly device is online (ping) but the request times out while getting the device
+                status. A Tasmota device that times out is marked offline and False is returned instead.
         """  # noqa: DOC502
         return self._provider_for_device(device_identity).get_device_status(device_identity)
 
